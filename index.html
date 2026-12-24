@@ -1,229 +1,618 @@
-<!DOCTYPE html><html lang="pt-BR">
-
+<!DOCTYPE html>
+<html lang="pt-PT">
 <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoGebra em Sala de Aula — Catálogo & Sincronização JSON</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
 
-<meta charset="UTF-8">
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-<title>Snow Slide</title>
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 20px;
+    }
 
-<style>
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
 
-html, body {
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
 
-  margin: 0;
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
 
-  padding: 0;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
-  background: #eef6fb;
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-  overflow: hidden;
+    button:hover, .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
 
-  font-family: 'Segoe UI', Arial, sans-serif;
+    main.wrap { padding-top: 24px; padding-bottom: 48px; }
 
-}
+    .notice {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
 
-canvas { display: block; }/* ===== MENU ===== */ #menu { position: fixed; inset: 0; background: linear-gradient(#f7fbff, #e3f0fa); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; } #menu h1 { font-size: 40px; margin: 0; } #menu p { opacity: 0.7; margin-bottom: 20px; } #start { padding: 14px 42px; font-size: 18px; border: none; border-radius: 30px; background: linear-gradient(#4facfe, #00c6ff); color: #fff; box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
 
-#skins { display: flex; gap: 14px; margin: 18px 0; } .skin { width: 54px; height: 54px; border-radius: 50%; border: 3px solid #ccc; box-shadow: inset 0 4px 8px rgba(255,255,255,0.7); } .skin.selected { border-color: #3498db; } .skin.locked { opacity: 0.3; }
+    @media (max-width: 720px) {
+      .controls { grid-template-columns: 1fr; }
+    }
 
-/* ===== UI ===== */ #ui { position: fixed; top: 14px; left: 14px; padding: 8px 14px; background: rgba(255,255,255,0.85); border-radius: 14px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
 
-/* ===== CONTROLES ===== */ #controls { position: fixed; bottom: 18px; width: 100%; display: flex; justify-content: space-between; padding: 0 28px; } .btn { width: 84px; height: 84px; background: linear-gradient(#ffffff, #dfefff); border-radius: 50%; font-size: 30px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(0,0,0,0.18); } </style>
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
 
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .thumb {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: var(--surface-2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .card-actions button, .card-actions a {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0;
+      max-width: 560px;
+      width: calc(100% - 32px);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-head h3 { margin: 0; font-size: 1rem; }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .status-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
 </head>
-
 <body>
-
-<canvas id="game"></canvas><div id="menu">
-
-  <h1>❄️ Snow Slide</h1>
-
-  <p>Deslize • Desvie • Evolua</p>
-
-  <div id="skins"></div>
-
-  <button id="start">JOGAR</button>
-
-</div><div id="ui">Score: <span id="score">0</span></div>
-
-<div id="controls">
-
-  <div class="btn" id="left">◀</div>
-
-  <div class="btn" id="right">▶</div>
-
-</div><script>
-
-const canvas = document.getElementById('game');
-
-const ctx = canvas.getContext('2d');
-
-function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
-
-resize(); addEventListener('resize', resize);
-
-/* ===== SKINS ===== */
-
-const skins=[
-
-  {c:'#ffffff',u:true},
-
-  {c:'#e0f7ff',u:true},
-
-  {c:'#cfe9ff',u:true},
-
-  {c:'#f1c40f',u:false,need:1000}
-
-];
-
-let skin=0;
-
-const skinsDiv=document.getElementById('skins');
-
-function drawSkins(){
-
-  skinsDiv.innerHTML='';
-
-  skins.forEach((s,i)=>{
-
-    const d=document.createElement('div');
-
-    d.className='skin'+(i===skin?' selected':'')+(s.u?'':' locked');
-
-    d.style.background=s.c;
-
-    d.onclick=()=>{ if(s.u){ skin=i; drawSkins(); }};
-
-    skinsDiv.appendChild(d);
-
-  });
-
-}
-
-drawSkins();
-
-/* ===== GAME ===== */
-
-const p={x:0,y:0,r:26,vx:0,acc:0.38,fr:0.965,max:6};
-
-let obs=[],pow=[];
-
-let score=0,run=false;
-
-let L=false,R=false;
-
-document.getElementById('start').onclick=()=>{
-
-  score=0; obs=[]; pow=[];
-
-  p.x=canvas.width/2; p.y=canvas.height-120; p.vx=0;
-
-  run=true; document.getElementById('menu').style.display='none';
-
-};
-
-setInterval(()=>run&&obs.push({x:Math.random()*canvas.width,y:-40,s:34}),900);
-
-setInterval(()=>run&&pow.push({x:Math.random()*canvas.width,y:-40}),6500);
-
-function update(){
-
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  if(run){
-
-    if(L)p.vx-=p.acc;
-
-    if(R)p.vx+=p.acc;
-
-    p.vx*=p.fr;
-
-    p.vx=Math.max(-p.max,Math.min(p.vx,p.max));
-
-    p.x+=p.vx;
-
-    p.x=Math.max(p.r,Math.min(p.x,canvas.width-p.r));
-
-    score++;
-
-    p.max=6+score/350;
-
-    if(score>=1000) skins[3].u=true;
-
-    document.getElementById('score').textContent=score;
-
-  }
-
-  // player (sombra + brilho)
-
-  ctx.fillStyle='rgba(0,0,0,0.15)';
-
-  ctx.beginPath(); ctx.arc(p.x,p.y+6,p.r,0,Math.PI*2); ctx.fill();
-
-  ctx.fillStyle=skins[skin].c;
-
-  ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
-
-  // obstáculos
-
-  obs.forEach((o,i)=>{
-
-    o.y+=4;
-
-    ctx.fillStyle='#7f8c8d';
-
-    ctx.fillRect(o.x-o.s/2,o.y-o.s/2,o.s,o.s);
-
-    if(Math.hypot(p.x-o.x,p.y-o.y)<p.r+o.s/2){
-
-      run=false; document.getElementById('menu').style.display='flex'; drawSkins();
-
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <h1>GeoGebra em Sala de Aula</h1>
+        <p>Catálogo de applets (<code>geogebraematlab</code>) + apoio ao <code>applets.json</code></p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://www.geogebra.org/classic" target="_blank" rel="noopener">Abrir GeoGebra Classic</a>
+        <a class="btn" href="https://www.geogebra.org/u/geogebraematlab" target="_blank" rel="noopener">Perfil no GeoGebra</a>
+        <button type="button" id="btnAdd">+ Novo applet</button>
+        <button type="button" id="btnExport">Exportar JSON</button>
+        <label class="btn" for="importFile">Importar JSON</label>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice">
+      <strong>Sincronização:</strong> este ficheiro tenta carregar <code>data/applets.json</code> automaticamente (quando servido por HTTP/GitHub Pages). Se abrir o HTML diretamente via <code>file://</code> ou não existir o JSON, usa o catálogo local / <code>localStorage</code>. Pode sempre exportar ou importar o <code>applets.json</code>.
+    </div>
+
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="Pesquisar por título, categoria ou notas..." />
+      <select id="visibilityFilter">
+        <option value="all">Todas as visibilidades</option>
+        <option value="Público">Público</option>
+        <option value="Particular">Particular</option>
+        <option value="Compartilhado">Compartilhado</option>
+      </select>
+      <button type="button" id="btnReset">Repor padrão</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div class="status-bar" id="statusBar"></div>
+  </main>
+
+  <dialog id="editDialog">
+    <form method="dialog" id="editForm">
+      <div class="modal-head">
+        <h3 id="modalTitle">Editar applet</h3>
+        <button type="button" id="closeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="appletId" />
+        <label>
+          Título
+          <input type="text" id="appletTitle" required />
+        </label>
+        <label>
+          Categoria
+          <input type="text" id="appletCategory" placeholder="Ex.: Geometria, Cálculo, Álgebra" />
+        </label>
+        <label>
+          Visibilidade
+          <select id="appletVisibility">
+            <option value="Público">Público</option>
+            <option value="Particular">Particular</option>
+            <option value="Compartilhado">Compartilhado</option>
+          </select>
+        </label>
+        <label>
+          URL do material no GeoGebra
+          <input type="url" id="appletUrl" placeholder="https://www.geogebra.org/m/..." />
+        </label>
+        <label>
+          URL da miniatura (opcional)
+          <input type="url" id="appletThumb" placeholder="https://..." />
+        </label>
+        <label>
+          Notas / comandos
+          <textarea id="appletNotes" rows="3"></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="cancelModal">Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "geogebra_blog_applets_v1";
+
+    const DEFAULT_APPLETS = [
+      {
+        id: "tales",
+        title: "Teorema de Talles",
+        category: "Geometria",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Proporcionalidade em retas paralelas cortadas por transversais."
+      },
+      {
+        id: "sistemas",
+        title: "Sistema de Equações",
+        category: "Álgebra",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Interpretação geométrica e resolução algébrica."
+      },
+      {
+        id: "eneagono",
+        title: "Eneágono",
+        category: "Geometria",
+        visibility: "Público",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Polígono regular de 9 lados."
+      },
+      {
+        id: "triangulo-retangulo",
+        title: "triângulo retângulo",
+        category: "Trigonometria",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Relações métricas e trigonométricas."
+      },
+      {
+        id: "funcao-1",
+        title: "funcao-1",
+        category: "Funções",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Exploração gráfica interativa."
+      },
+      {
+        id: "reta-tangente",
+        title: "Reta tangente",
+        category: "Cálculo",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Coeficiente angular e derivada num ponto."
+      },
+      {
+        id: "integral-1",
+        title: "integral-1",
+        category: "Cálculo",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Área sob a curva."
+      },
+      {
+        id: "area-retangulo",
+        title: "Área do retângulo",
+        category: "Geometria",
+        visibility: "Compartilhado",
+        url: "https://www.geogebra.org/u/geogebraematlab",
+        thumb: "",
+        notes: "Composição e decomposição de áreas."
+      }
+    ];
+
+    let applets = [];
+
+    function makePlaceholderThumb(title) {
+      const safe = (title || "GeoGebra").replace(/[<>&"]/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220">
+        <rect width="400" height="220" fill="#eef2f7"/>
+        <path d="M0 175 L400 45" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="200" cy="110" r="56" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+        <text x="200" y="198" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" fill="#0f172a">${safe}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-  });
-
-  obs=obs.filter(o=>o.y<canvas.height+60);
-
-  // power-up
-
-  pow.forEach((pu,i)=>{
-
-    pu.y+=3;
-
-    ctx.fillStyle='#2ecc71';
-
-    ctx.beginPath(); ctx.arc(pu.x,pu.y,14,0,Math.PI*2); ctx.fill();
-
-    if(Math.hypot(p.x-pu.x,p.y-pu.y)<p.r+14){
-
-      score+=150; pow.splice(i,1);
-
+    function saveLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(applets)); } catch (_) {}
     }
 
-  });
+    async function loadInitialData() {
+      try {
+        const res = await fetch("data/applets.json", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length) {
+            applets = data;
+            saveLocal();
+            setStatus("Carregado a partir de data/applets.json.");
+            return;
+          }
+        }
+      } catch (_) {}
 
-  requestAnimationFrame(update);
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length) {
+            applets = parsed;
+            setStatus("Carregado a partir do armazenamento local (localStorage).");
+            return;
+          }
+        }
+      } catch (_) {}
 
-}
+      applets = structuredClone(DEFAULT_APPLETS);
+      setStatus("A usar o catálogo padrão incorporado.");
+    }
 
-update();
+    function setStatus(msg) {
+      document.getElementById("statusBar").textContent = msg;
+    }
 
-function bind(b,d){
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const vis = document.getElementById("visibilityFilter").value;
+      const grid = document.getElementById("grid");
 
-  b.addEventListener('touchstart',e=>{e.preventDefault();d==='L'?L=true:R=true;});
+      const filtered = applets.filter((item) => {
+        const matchVis = vis === "all" || item.visibility === vis;
+        const hay = `${item.title} ${item.category || ""} ${item.notes || ""}`.toLowerCase();
+        return matchVis && (!q || hay.includes(q));
+      });
 
-  b.addEventListener('touchend',()=>{d==='L'?L=false:R=false;});
+      grid.innerHTML = "";
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color:var(--muted)">Nenhum applet encontrado.</p>`;
+        return;
+      }
 
-}
+      for (const item of filtered) {
+        const card = document.createElement("article");
+        card.className = "card";
 
-bind(left,'L'); bind(right,'R');
+        const img = document.createElement("img");
+        img.className = "thumb";
+        img.alt = item.title;
+        img.src = item.thumb || makePlaceholderThumb(item.title);
+        img.onerror = () => { img.src = makePlaceholderThumb(item.title); };
 
-addEventListener('keydown',e=>{if(e.key==='a'||e.key==='ArrowLeft')L=true;if(e.key==='d'||e.key==='ArrowRight')R=true;});
+        const body = document.createElement("div");
+        body.className = "card-body";
 
-addEventListener('keyup',e=>{if(e.key==='a'||e.key==='ArrowLeft')L=false;if(e.key==='d'||e.key==='ArrowRight')R=false;});
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.innerHTML = `<span class="badge">${escapeHtml(item.category || "Geral")}</span><span>${escapeHtml(item.visibility || "Público")}</span>`;
 
-</script></body>
+        const h2 = document.createElement("h2");
+        h2.textContent = item.title;
 
+        const p = document.createElement("p");
+        p.textContent = item.notes || "Sem notas adicionais.";
+
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        const openLink = document.createElement("a");
+        openLink.className = "btn btn-primary";
+        openLink.href = item.url || "https://www.geogebra.org/classic";
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        openLink.textContent = "Abrir";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.textContent = "Editar";
+        editBtn.addEventListener("click", () => openEdit(item.id));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger";
+        delBtn.textContent = "Remover";
+        delBtn.addEventListener("click", () => removeApplet(item.id));
+
+        actions.append(openLink, editBtn, delBtn);
+        body.append(meta, h2, p, actions);
+        card.append(img, body);
+        grid.append(card);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    const dialog = document.getElementById("editDialog");
+    const form = document.getElementById("editForm");
+
+    function openEdit(id = null) {
+      document.getElementById("modalTitle").textContent = id ? "Editar applet" : "Novo applet";
+      const item = id ? applets.find((a) => a.id === id) : null;
+      document.getElementById("appletId").value = item ? item.id : "";
+      document.getElementById("appletTitle").value = item ? item.title : "";
+      document.getElementById("appletCategory").value = item ? (item.category || "") : "";
+      document.getElementById("appletVisibility").value = item ? (item.visibility || "Público") : "Público";
+      document.getElementById("appletUrl").value = item ? (item.url || "") : "https://www.geogebra.org/classic";
+      document.getElementById("appletThumb").value = item ? (item.thumb || "") : "";
+      document.getElementById("appletNotes").value = item ? (item.notes || "") : "";
+      dialog.showModal();
+    }
+
+    function removeApplet(id) {
+      applets = applets.filter((a) => a.id !== id);
+      saveLocal();
+      render();
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const idVal = document.getElementById("appletId").value;
+      const entry = {
+        id: idVal || ("applet-" + Date.now()),
+        title: document.getElementById("appletTitle").value.trim(),
+        category: document.getElementById("appletCategory").value.trim() || "Geral",
+        visibility: document.getElementById("appletVisibility").value,
+        url: document.getElementById("appletUrl").value.trim() || "https://www.geogebra.org/classic",
+        thumb: document.getElementById("appletThumb").value.trim(),
+        notes: document.getElementById("appletNotes").value.trim()
+      };
+
+      if (idVal) {
+        applets = applets.map((a) => (a.id === idVal ? entry : a));
+      } else {
+        applets.unshift(entry);
+      }
+      saveLocal();
+      dialog.close();
+      render();
+    });
+
+    document.getElementById("btnAdd").addEventListener("click", () => openEdit(null));
+    document.getElementById("closeModal").addEventListener("click", () => dialog.close());
+    document.getElementById("cancelModal").addEventListener("click", () => dialog.close());
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("visibilityFilter").addEventListener("change", render);
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(applets, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "applets.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data)) throw new Error("Formato inválido");
+        applets = data;
+        saveLocal();
+        render();
+        setStatus(`Importado ${file.name} (${applets.length} itens).`);
+      } catch (err) {
+        setStatus("Erro ao importar JSON: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      applets = structuredClone(DEFAULT_APPLETS);
+      saveLocal();
+      render();
+      setStatus("Catálogo reposto para o padrão.");
+    });
+
+    (async () => {
+      await loadInitialData();
+      render();
+    })();
+  </script>
+</body>
 </html>
